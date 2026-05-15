@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: minecraft
+  namespace: minecraft
+  labels:
+    app: minecraft
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: minecraft
+  template:
+    metadata:
+      labels:
+        app: minecraft
+    spec:
+      containers:
+        - name: minecraft
+          image: ghcr.io/bryanbansbach/minecraft-docker:1.21.4
+          env:
+            # Pinned to 1.21.4 - dirien exporter does not support 26.x versioning scheme
+            # Revisit when exporter adds 26.x support
+            - name: MC_VERSION
+              value: "1.21.4"
+            - name: MC_TYPE
+              value: "PAPER"
+            - name: MC_MEMORY
+              value: "2G"
+            - name: EULA
+              value: "true"
+          ports:
+            - containerPort: 25565
+              protocol: TCP
+          volumeMounts:
+            - name: world-data
+              mountPath: /server/data
+          livenessProbe:
+            tcpSocket:
+              port: 25565
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            failureThreshold: 5
+          readinessProbe:
+            tcpSocket:
+              port: 25565
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              memory: "2Gi"
+              cpu: "2000m"
+            limits:
+              memory: "3Gi"
+              cpu: "3000m"
+      volumes:
+        - name: world-data
+          persistentVolumeClaim:
+            claimName: minecraft-world
